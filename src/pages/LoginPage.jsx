@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import { extractUser, loginRequest, registerRequest } from '../api/authApi'
 import { describeApiError, isNetworkError } from '../api/http'
+import { MOCK_ONLY } from '../config/runtime'
 import { authenticate, registerUser } from '../mock/users'
 import { setCredentials } from '../store/slices/authSlice'
 import { resetFilters } from '../store/slices/filtersSlice'
@@ -84,6 +85,25 @@ export default function LoginPage() {
     }
 
     try {
+      if (MOCK_ONLY) {
+        if (isLogin) {
+          loginWithMock('GitHub Pages: демо-режим без бэкенда.')
+        } else {
+          const result = registerUser({ username, email, password })
+          if (!result.ok) {
+            const builder = ERROR_MESSAGES[result.reason]
+            setError(builder ? builder() : 'Не удалось зарегистрироваться. Проверьте данные.')
+          } else {
+            finishAuth(
+              { id: Number(result.user.id), username: result.user.username, email: result.user.email },
+              'mock',
+              'Регистрация прошла в демо-режиме GitHub Pages. Добро пожаловать!',
+            )
+          }
+        }
+        return
+      }
+
       if (isLogin) {
         try {
           const response = await loginRequest({ username, password })

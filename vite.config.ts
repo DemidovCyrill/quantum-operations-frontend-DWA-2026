@@ -6,8 +6,11 @@ import react from '@vitejs/plugin-react'
 // обращается только к origin фронтенда — это решает проблему CORS.
 const API_TARGET = process.env.VITE_API_PROXY || 'http://127.0.0.1:8000'
 const S3_TARGET = process.env.VITE_S3_PROXY || 'http://127.0.0.1:9000'
+// Для GitHub Pages задаётся /<имя-репозитория>/, локально — /.
+const BASE = process.env.VITE_BASE || '/'
 
 export default defineConfig({
+  base: BASE,
   plugins: [react()],
   server: {
     port: 3000,

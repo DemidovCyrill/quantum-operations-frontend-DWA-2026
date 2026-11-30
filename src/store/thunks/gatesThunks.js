@@ -3,6 +3,7 @@ import { createAsyncThunk } from '@reduxjs/toolkit'
 import { GatesApi } from '../../api/generated/quantumGatesApi'
 import { describeApiError, isNetworkError } from '../../api/http'
 import { gateFromApi, gateFromMock } from '../../api/mappers'
+import { MOCK_ONLY } from '../../config/runtime'
 import { addGate, deleteGate, getGates, toggleLike } from '../gatesStore'
 import { setSelectedGate, setGates, setGatesError, setGatesStatus, updateGate, removeGate, appendGate } from '../slices/gatesSlice'
 import { setNotice, startLoading, stopLoading } from '../slices/uiSlice'
@@ -13,8 +14,25 @@ function mockGateList(user) {
   return getGates().map((gate) => gateFromMock(gate, user))
 }
 
+// На GitHub Pages и в mock-режиме фильтры применяются локально:
+// бэкенда, который сделал бы это на сервере, нет.
+function filterMockGates(items, filters) {
+  const query = (filters.q || '').trim().toLowerCase()
+  const filtered = items.filter((gate) => {
+    const matchesQuery = !query || gate.title.toLowerCase().includes(query)
+    const matchesX = gate.angle_x >= filters.angleXMin && gate.angle_x <= filters.angleXMax
+    const matchesY = gate.angle_y >= filters.angleYMin && gate.angle_y <= filters.angleYMax
+    return matchesQuery && matchesX && matchesY
+  })
+  const direction = filters.sortOrder === 'desc' ? -1 : 1
+  return filtered.sort((left, right) => {
+    if (filters.sortBy === 'title') return left.title.localeCompare(right.title, 'ru') * direction
+    return (left.id - right.id) * direction
+  })
+}
+
 function canUseMock(state) {
-  return !state.auth.user || state.auth.source === 'mock'
+  return MOCK_ONLY || !state.auth.user || state.auth.source === 'mock'
 }
 
 export const fetchGates = createAsyncThunk('gates/fetchGates', async (_arg, { getState, dispatch }) => {
@@ -25,6 +43,19 @@ export const fetchGates = createAsyncThunk('gates/fetchGates', async (_arg, { ge
   dispatch(setGatesStatus('loading'))
   dispatch(startLoading('Загружаем услуги…'))
 
+  if (MOCK_ONLY) {
+    const items = filterMockGates(mockGateList(user), filters)
+    dispatch(setGates({ items, source: 'mock' }))
+    dispatch(
+      setNotice({
+        type: 'info',
+        text: 'GitHub Pages: приложение работает на демонстрационных mock-данных.',
+      }),
+    )
+    dispatch(stopLoading())
+    return items
+  }
+
   try {
     const response = await GatesApi.listGates(filters)
     const items = (response.items || response.data || []).map(gateFromApi)
@@ -33,7 +64,7 @@ export const fetchGates = createAsyncThunk('gates/fetchGates', async (_arg, { ge
     return items
   } catch (error) {
     if (isNetworkError(error) && canUseMock(state)) {
-      const items = mockGateList(user)
+      const items = filterMockGates(mockGateList(user), filters)
       dispatch(setGates({ items, source: 'mock' }))
       dispatch(
         setNotice({
@@ -59,6 +90,13 @@ export const fetchGateById = createAsyncThunk('gates/fetchGateById', async (id, 
   }
 
   dispatch(startLoading('Загружаем карточку…'))
+  if (MOCK_ONLY) {
+    const gate = mockGateList(state.auth.user).find((item) => item.id === Number(id)) || null
+    dispatch(setSelectedGate(gate))
+    dispatch(stopLoading())
+    return gate
+  }
+
   try {
     const data = await GatesApi.getGate(id)
     const gate = gateFromApi(data)
@@ -85,7 +123,7 @@ export const createGate = createAsyncThunk('gates/createGate', async (payload, {
   try {
     let gate
 
-    if (state.auth.source === 'mock') {
+    if (MOCK_ONLY || state.auth.source === 'mock') {
       // Офлайн-демо: сохраняем в локальную коллекцию mock-объектов.
       const saved = addGate({
         title: payload.title,
@@ -131,7 +169,7 @@ export const deleteGateById = createAsyncThunk('gates/deleteGate', async (gate, 
   const state = getState()
   dispatch(startLoading('Удаляем услугу…'))
   try {
-    if (state.gates.source === 'mock' || state.auth.source === 'mock') {
+    if (MOCK_ONLY || state.gates.source === 'mock' || state.auth.source === 'mock') {
       deleteGate(gate.id)
     } else {
       await GatesApi.deleteGate(gate.id)
@@ -156,7 +194,7 @@ export const likeGateById = createAsyncThunk('gates/likeGate', async (gate, { ge
 
   dispatch(startLoading(gate.is_liked ? 'Убираем лайк…' : 'Ставим лайк…'))
   try {
-    if (state.gates.source === 'mock' || state.auth.source === 'mock') {
+    if (MOCK_ONLY || state.gates.source === 'mock' || state.auth.source === 'mock') {
       toggleLike(gate.id, user.id)
       const updated = mockGateList(user).find((item) => item.id === gate.id)
       dispatch(updateGate(updated))

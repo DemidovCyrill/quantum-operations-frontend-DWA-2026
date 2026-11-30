@@ -3,7 +3,8 @@ import axios from 'axios'
 // Единый экземпляр Axios. baseURL относительный — в dev-режиме запрос
 // уходит на тот же origin и проксируется Vite (см. vite.config.ts).
 export const http = axios.create({
-  baseURL: '/api',
+  // BASE_URL учитывает подкаталог GitHub Pages (например, /repo/).
+  baseURL: `${import.meta.env.BASE_URL}api`.replace(/\/{2,}/g, '/'),
   withCredentials: true,
   timeout: 20000,
 })

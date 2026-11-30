@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { BrowserRouter, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, HashRouter, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 
 import { logoutRequest } from './api/authApi'
 import LoadingOverlay, { Notice } from './components/LoadingOverlay'
 import Navbar from './components/Navbar'
+import { MOCK_ONLY } from './config/runtime'
 import { selectIsAuth, selectUser, clearCredentials } from './store/slices/authSlice'
 import { resetFilters } from './store/slices/filtersSlice'
 import { resetGates } from './store/slices/gatesSlice'
@@ -25,7 +26,7 @@ function AppHeader() {
   const handleLogout = async () => {
     setMenuOpen(false)
     try {
-      await logoutRequest()
+      if (!MOCK_ONLY) await logoutRequest()
     } catch {
       // Даже если бэкенд недоступен, выходим локально.
     }
@@ -39,7 +40,11 @@ function AppHeader() {
   return (
     <header className="app-header">
       <NavLink to="/" className="logo-link" aria-label="На главную">
-        <img src="/static/img/logo.png" className="logo" alt="Квантовые гейты" />
+        <img
+          src={`${import.meta.env.BASE_URL}static/img/logo.png`}
+          className="logo"
+          alt="Квантовые гейты"
+        />
       </NavLink>
 
       <div className="header-auth">
@@ -84,8 +89,13 @@ function AppHeader() {
 }
 
 function App() {
+  // GitHub Pages не умеет отдавать SPA-маршруты без 404.html,
+  // поэтому в mock-only сборке (Pages) используется HashRouter,
+  // локально и на HTTPS-стенде — BrowserRouter.
+  const Router = MOCK_ONLY ? HashRouter : BrowserRouter
+
   return (
-    <BrowserRouter>
+    <Router>
       <div className="app-shell">
         <AppHeader />
 
@@ -106,7 +116,7 @@ function App() {
         <LoadingOverlay />
         <Notice />
       </div>
-    </BrowserRouter>
+    </Router>
   )
 }
 

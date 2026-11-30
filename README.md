@@ -184,3 +184,14 @@ public/
 ## Лицензия
 
 MIT
+
+## ЛР-7: PWA, GitHub Pages и HTTPS
+
+- PWA: `public/manifest.webmanifest`, `public/sw.js`, иконки `public/icons/`; service worker включается в production-сборке.
+- GitHub Pages: workflow `.github/workflows/deploy.yml`, сборка с `VITE_BASE=/<repo>/` и `VITE_MOCK_ONLY=true`.
+- HTTPS-стенд для телефона: `npm run cert` → `npm run build` → `npm run serve:https`; открывать `https://<IP ноутбука>:8443`.
+- Node.js-прокси: `server/https-proxy.mjs` (статика `dist/`, `/api` → FastAPI, `/s3` → MinIO).
+- Адаптивность: 2 → 3 → 4 колонки на 390/820/1440 px, карточки 120–160 px, на десктопе подробности в две колонки.
+- Диаграмма развёртывания: `docs/DeploymentDiagram_Lab7.drawio` и `.png`.
+
+Подробности запуска — в [ИНСТРУКЦИЯ_ЗАПУСКА.md](ИНСТРУКЦИЯ_ЗАПУСКА.md).

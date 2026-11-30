@@ -141,3 +141,11 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Локальные сертификаты и служебные файлы ЛР-7
+certs/
+dist/
+
+
+dist-pages/
+
