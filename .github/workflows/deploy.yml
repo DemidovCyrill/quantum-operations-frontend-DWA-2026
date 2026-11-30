@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main, master, lab7-pwa-https]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -47,4 +47,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
 
